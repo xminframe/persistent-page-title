@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Persistent Page Title Hotkey
 // @namespace    http://tampermonkey.net/
-// @version      1.1
-// @description  Ctrl+Shift+Y to set a custom title (saved per URL). Auto-applies saved titles.
+// @version      1.2
+// @description  Ctrl+Shift+Y to set a custom title (saved per URL). Auto-applies saved titles. Blank input resets.
 // @author       You
 // @match        *://*/*
 // @grant        none
@@ -35,7 +35,7 @@
         }
     }
 
-    // Apply as early as possible, and again after a short delay (for SPAs / late title changes)
+    // Apply early + delayed retries for late title changes
     applySavedTitle();
     setTimeout(applySavedTitle, 500);
     setTimeout(applySavedTitle, 2000);
@@ -50,7 +50,10 @@
             e.stopPropagation();
 
             const current = document.title;
-            const newTitle = prompt('Enter new page title:', current);
+            const newTitle = prompt(
+                'Enter new page title:\n\n(Leave blank to delete saved title and reload the page to restore the original)',
+                current
+            );
 
             if (newTitle !== null) {
                 const trimmed = newTitle.trim();
@@ -58,13 +61,15 @@
                 const url = location.href;
 
                 if (trimmed === '') {
-                    // Empty string → remove saved title
+                    // Delete saved title and reload so the page’s original title returns
                     delete titles[url];
+                    saveTitles(titles);
+                    location.reload();
                 } else {
                     titles[url] = trimmed;
+                    saveTitles(titles);
                     document.title = trimmed;
                 }
-                saveTitles(titles);
             }
         }
     }, true);
