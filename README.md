@@ -44,3 +44,7 @@ Issues and pull requests are welcome. Keep changes small and focused — the goa
 ## License
 
 MIT
+
+## Credits
+
+Script written with assistance from [Grok](https://x.ai/grok)
