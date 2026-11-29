@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Persistent Page Title Hotkey
 // @namespace    https://github.com/xminframe/persistent-page-title
-// @version      1.2.0
-// @description  Ctrl+Shift+Y to set a custom page title. Titles are saved per exact URL and auto-applied on future visits. Blank input deletes the saved title and reloads.
+// @version      1.3.0
+// @description  Ctrl+Shift+Y to set a custom page title. Titles are saved per exact URL and auto-applied on future visits (including SPA navigations). Blank input deletes the saved title and reloads.
 // @author       xminframe
 // @match        *://*/*
 // @grant        none
@@ -38,10 +38,40 @@
         }
     }
 
-    // Apply early + delayed retries for SPAs / late title changes
+    // Apply on initial load
     applySavedTitle();
     setTimeout(applySavedTitle, 500);
     setTimeout(applySavedTitle, 2000);
+
+    // --- SPA navigation support (low overhead) ---
+    let lastUrl = location.href;
+
+    function onUrlChange() {
+        if (location.href !== lastUrl) {
+            lastUrl = location.href;
+            // Small delay so the new page can set its own title first
+            setTimeout(applySavedTitle, 50);
+            setTimeout(applySavedTitle, 300);
+        }
+    }
+
+    // Patch history methods
+    const originalPushState = history.pushState;
+    const originalReplaceState = history.replaceState;
+
+    history.pushState = function() {
+        originalPushState.apply(this, arguments);
+        onUrlChange();
+    };
+
+    history.replaceState = function() {
+        originalReplaceState.apply(this, arguments);
+        onUrlChange();
+    };
+
+    // Browser back/forward
+    window.addEventListener('popstate', onUrlChange);
+    // --- end SPA support ---
 
     document.addEventListener('keydown', function(e) {
         if (e.ctrlKey === HOTKEY.ctrl &&
